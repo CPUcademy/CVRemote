@@ -29,6 +29,7 @@ class VolumeController:
     def down(self):
         self.change("down")
 
+
 async def _get_playing_status() -> bool:
     sessions = await MediaManager.request_async()
     current = sessions.get_current_session()
