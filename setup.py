@@ -15,8 +15,8 @@ ACTIVATION
 PLAYBACK (LEFT hand, while Victory held)
   Open Palm   ->  Pause
   Closed Fist ->  Play
-  Victory     ->  Seek Forward
-  Pointing Up ->  Seek Backward
+  Victory     ->  Fast Forward
+  Pointing Up ->  Rewind
 
 VOLUME (LEFT hand, while Victory held)
   Thumb Up    ->  Volume Up
@@ -24,7 +24,7 @@ VOLUME (LEFT hand, while Victory held)
 
 NOTES
   Pause, Play, and Volume work across all platforms (YouTube, Netflix, Spotify, etc.)
-  Seek Forward and Backward require the video player to be focused.
+  Fast Forward and Rewind require the video player to be focused.
 """
 
 ctk.set_appearance_mode("dark")
