@@ -1,5 +1,9 @@
-import threading, time, cv2
+import threading
+import time
+import cv2
 import mediapipe as mp
+import numpy as np
+
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 from handlers import *
@@ -14,6 +18,12 @@ class CVRemoteApp(ctk.CTk):
 
     def __init__(self):
         super().__init__()
+        self.__initializeWindow()
+        self.__initializeVariables()
+        self.__initializeControllers()
+        self.__initializeUI()
+
+    def __initializeWindow(self):
         self.title("CVRemote")
         self.configure(fg_color=THEME["bg"])
         self.resizable(False, False)
@@ -26,30 +36,26 @@ class CVRemoteApp(ctk.CTk):
         if os.path.exists(ico_path):
             self.iconbitmap(ico_path)
 
+    def __initializeVariables(self):
         self._running = False
         self._thread = None
         self._cap = None
 
+    def __initializeControllers(self):
         self._volume_controller = VolumeController()
         self._playback_controller = PlaybackController()
         self._volume_handler = GestureVolumeHandler(self._volume_controller, interval=self.VOLUME_INTERVAL)
         self._playback_handler = GesturePlaybackHandler(self._playback_controller, interval=self.PLAYBACK_INTERVAL)
 
+    def __initializeUI(self):
         self._ui = CVRemoteUI(self, on_start=self._start, on_stop=self._stop)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
     def _camera_loop(self):
         try:
-            options = vision.GestureRecognizerOptions( base_options=python.BaseOptions(model_asset_path=self.MODEL_PATH), num_hands=2,
-                min_hand_detection_confidence=0.5, min_hand_presence_confidence=0.5, min_tracking_confidence=0.5,)
-            devnull, old_stderr = open(os.devnull, "w"), os.dup(2)
-            try:
-                os.dup2(devnull.fileno(), 2)
-                recognizer = vision.GestureRecognizer.create_from_options(options)
-            finally:
-                os.dup2(old_stderr, 2)
-                os.close(old_stderr)
-                devnull.close()
+            options = vision.GestureRecognizerOptions(base_options=python.BaseOptions(model_asset_path=self.MODEL_PATH),
+                num_hands=2, min_hand_detection_confidence=0.5, min_hand_presence_confidence=0.5, min_tracking_confidence=0.5, )
+            recognizer = self.__createRecognizer(options)
 
             self._cap = cv2.VideoCapture(0)
             if not self._cap.isOpened():
@@ -58,7 +64,6 @@ class CVRemoteApp(ctk.CTk):
                 return
             self.after(0, self._ui.set_status, "Active - camera running", THEME["success"])
 
-            import numpy as np
             frame_count = 0
             with recognizer as rec:
                 while self._running and self._cap.isOpened():
@@ -72,17 +77,30 @@ class CVRemoteApp(ctk.CTk):
                     frame_rgb = np.ascontiguousarray(frame_rgb, dtype=np.uint8)
                     mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame_rgb)
                     self._parse_gestures(rec.recognize(mp_image), time.time())
-
         except Exception as e:
             self.after(0, self._ui.set_status, f"Error - {e}", THEME["danger"])
         finally:
-            if self._cap:
-                self._cap.release()
-                self._cap = None
-            if self._running:
-                self._running = False
-                # noinspection PyTypeChecker
-                self.after(0, lambda: self._ui.set_buttons(start_enabled=True))
+            self.__releaseCamera()
+
+    @staticmethod
+    def __createRecognizer(options):
+        devnull, old_stderr = open(os.devnull, "w"), os.dup(2)
+        try:
+            os.dup2(devnull.fileno(), 2)
+            return vision.GestureRecognizer.create_from_options(options)
+        finally:
+            os.dup2(old_stderr, 2)
+            os.close(old_stderr)
+            devnull.close()
+
+    def __releaseCamera(self):
+        if self._cap:
+            self._cap.release()
+            self._cap = None
+        if self._running:
+            self._running = False
+            # noinspection PyTypeChecker
+            self.after(0, lambda: self._ui.set_buttons(start_enabled=True))
 
     def _parse_gestures(self, results, current_time: float):
         if not results.gestures:

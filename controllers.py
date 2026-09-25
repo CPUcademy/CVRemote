@@ -1,8 +1,9 @@
+import pyautogui
+import asyncio
+
 from ctypes import cast, POINTER
 from comtypes import CLSCTX_ALL
 from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
-import pyautogui
-import asyncio
 from winsdk.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as MediaManager
 
 
@@ -19,8 +20,7 @@ class VolumeController:
     def change(self, direction: str):
         current = self._volume.GetMasterVolumeLevel()
         step = (self._vol_max - self._vol_min) * self.VOLUME_STEP
-        new_vol = current + step if direction == "up" else current - step
-        new_vol = max(self._vol_min, min(self._vol_max, new_vol))
+        new_vol = max(self._vol_min, min(self._vol_max, (current + step if direction == "up" else current - step)))
         self._volume.SetMasterVolumeLevel(new_vol, None)
 
     def up(self):
